@@ -1,0 +1,99 @@
+﻿Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebForm.pkg
+Use cWebList.pkg
+Use cWebColumn.pkg
+Use cWebButton.pkg
+
+Use cligaDataDictionary.dd
+Use cequipoDataDictionary.dd
+
+// Registramos la vista de equipos para que el botón la encuentre
+Register_Object oSelectEquipo
+
+Object oZoomLiga is a cWebView
+    Set piWidth to 700
+    Set psCaption to "Detalle de la Liga"
+
+    Object oLiga_DD is a cligaDataDictionary
+    End_Object
+
+    Object oEquipo_DD is a cequipoDataDictionary
+        Set Constrain_file to liga.File_Number
+        Set Server to oLiga_DD
+    End_Object
+
+    Set Main_DD to oLiga_DD
+    Set Server  to oLiga_DD
+
+    Object oWebMainPanel is a cWebPanel
+        Set piColumnCount to 12
+
+        Object oLiga_NombreForm is a cWebForm
+            Set piColumnSpan to 6
+            Set psLabel to "Nombre de la Liga:"
+            Entry_Item liga.Nombre
+        End_Object
+
+        Object oLiga_PaisForm is a cWebForm
+            Set piColumnSpan to 6
+            Set psLabel to "País:"
+            Entry_Item liga.Pais
+        End_Object
+
+        // ==========================================================
+        // TAREA 1º: BOTÓN QUE MUESTRA EQUIPOS (Navegación From Parent)
+        // ==========================================================
+        Object oBtnVerEquipos is a cWebButton
+            Set piColumnSpan to 4
+            Set psCaption to "Ver Equipos (Select)"
+            Set piColumnIndex to 0
+            
+            // Registramos el camino hacia la lista de equipos
+            WebRegisterPath ntNavigateForward oSelectEquipo
+
+            Procedure OnClick
+                // Navegamos hacia los equipos; DataFlex filtrará por la Liga actual
+                Send NavigateForward of oSelectEquipo Self
+            End_Procedure
+        End_Object
+
+        // ==========================================================
+        // TAREA 2º: LISTA DIRECTA DE EQUIPOS (Incrustada)
+        // ==========================================================
+        Object oEquiposDirectList is a cWebList
+            Set piColumnSpan to 12
+            Set piHeight to 300
+            Set Server to oEquipo_DD
+
+            Object oEq_ID is a cWebColumn
+                Entry_Item equipo.ID
+                Set psCaption to "ID"
+                Set piWidth to 50
+            End_Object
+
+            Object oEq_Nombre is a cWebColumn
+                Entry_Item equipo.Nombre
+                Set psCaption to "Nombre del Club"
+                Set piWidth to 200
+            End_Object
+        End_Object
+    End_Object
+
+    Procedure OnNavigateForward tWebNavigateData NavigateData Handle hoFromView
+        If (NavigateData.eNavigateType = ntNavigateForward) Begin
+            Send FindByRowId of oLiga_DD liga.File_Number NavigateData.sRowID
+        End
+    End_Procedure
+    // ==========================================================
+    // ENVÍO DE DATOS HACIA EQUIPOS (Filtra por el padre actual)
+    // ==========================================================
+    Procedure OnGetNavigateForwardData tWebNavigateData ByRef NavigateData Handle hoToView
+        // Si vamos hacia la selección de equipos, le pasamos el contexto de la liga actual
+        If (hoToView = oSelectEquipo) Begin
+            Move ntNavigateForward to NavigateData.eNavigateType
+            Move liga.File_Number to NavigateData.iTable
+            Get CurrentRowId of oLiga_DD to NavigateData.sRowID
+        End
+    End_Procedure
+End_Object

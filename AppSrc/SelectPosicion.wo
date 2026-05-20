@@ -1,0 +1,74 @@
+﻿Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebList.pkg
+Use cWebColumn.pkg
+Use cposicionDataDictionary.dd
+
+Object oSelectPosicion is a cWebView
+    Set piWidth to 700
+    Set psCaption to "Seleccionar Posición"
+    Set peWebViewStyle to wvsDrilldown
+   
+    Object oPosicion_DD is a cposicionDataDictionary
+    End_Object
+    Set Main_DD to oPosicion_DD
+    Set Server  to oPosicion_DD
+
+    Procedure OnShow
+        Forward Send OnShow
+        Send Find of oPosicion_DD FIRST_RECORD 1
+    End_Procedure
+
+    Object oWebMainPanel is a cWebPanel
+        Set piColumnCount to 12
+        
+        Object oPosicionList is a cWebList
+            Set piColumnSpan to 12
+            Set pbFillHeight to True
+            Set pbServerOnRowClick to True
+
+            Object oPos_ID is a cWebColumn
+                Entry_Item posicion.ID
+                Set psCaption to "ID"
+                Set piWidth to 60
+            End_Object
+
+            Object oPos_Nombre is a cWebColumn
+                Entry_Item posicion.Nombre
+                Set psCaption to "Posición"
+                Set piWidth to 200
+            End_Object
+
+            Procedure OnRowClick String sRowId
+                tWebNavigateData NavigateData
+                Get GetNavigateData to NavigateData
+
+                // Capturamos el RowID de la fila seleccionada para que viaje de vuelta
+                Move sRowId to NavigateData.sRowID
+
+                Case Begin
+                    Case (NavigateData.eNavigateType = nfFromParent)
+                        Send NavigateClose Self
+                        Case Break
+                    Case (NavigateData.eNavigateType = nfFromChild)
+                        Send NavigateClose Self
+                        Case Break
+                    Case (NavigateData.eNavigateType = nfFromMain)
+                        Send NavigateClose Self
+                        Case Break
+                    Case Else 
+                        Send NavigateClose Self
+                        Case Break
+                Case End
+            End_Procedure
+        End_Object 
+    End_Object 
+
+    Procedure OnGetNavigateBackData tWebNavigateData ByRef NavigateData Handle hoToView
+        // Nos aseguramos de que el ID viaje seguro en la estructura de navegación
+        If (NavigateData.sRowID = "") Begin
+            Get CurrentRowId of oPosicion_DD to NavigateData.sRowID
+        End
+    End_Procedure
+
+End_Object

@@ -1,0 +1,89 @@
+﻿Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebList.pkg
+Use cWebColumn.pkg
+
+// Forzamos al Studio a cargar el diccionario de la Liga en minúsculas
+Use cligaDataDictionary.dd
+
+// Registramos de forma cruzada la vista de destino para que el compilador la reconozca
+Register_Object oZoomLiga
+
+Object oSelectLiga is a cWebView
+    Set piWidth to 700
+    Set psCaption to "Ligas"
+
+    // ==========================================================
+    // 1. ESTRUCTURA DE DATA DICTIONARY (DDO)
+    // ==========================================================
+    Object oLiga_DD is a cligaDataDictionary 
+    End_Object
+
+    Set Main_DD to oLiga_DD
+    Set Server  to oLiga_DD
+
+    // Forzamos la búsqueda del primer registro en conexiones ODBC / SQL
+    Procedure OnShow
+        Forward Send OnShow
+        Send Find of oLiga_DD FIRST_RECORD 1
+    End_Procedure
+
+    Object oWebMainPanel is a cWebPanel
+        Set piColumnCount to 12
+        
+        // ==========================================================
+        // 2. LISTA PARA MOSTRAR LAS LIGAS DE FÚTBOL
+        // ==========================================================
+        Object oLigaList is a cWebList
+            Set piColumnSpan to 12
+            Set pbFillHeight to True
+            
+            // CORRECCIÓN 1: Obligatorio para que la web detecte y envíe el clic al servidor
+            Set pbServerOnRowClick to True
+            
+            // CORRECCIÓN 2: Registramos el camino de navegación desde esta lista hacia el detalle
+            WebRegisterPath ntNavigateForward oZoomLiga
+
+            // Columna que muestra el ID de la Liga
+            Object oLiga_ID is a cWebColumn
+                Entry_Item liga.ID 
+                Set psCaption to "ID"
+                Set piWidth to 60
+            End_Object
+
+            // Columna que muestra el Nombre de la Liga
+            Object oLiga_Nombre is a cWebColumn
+                Entry_Item liga.Nombre 
+                Set psCaption to "Nombre de la Liga"
+                Set piWidth to 200
+            End_Object
+
+            // Columna que muestra el País
+            Object oLiga_Pais is a cWebColumn
+                Entry_Item liga.Pais 
+                Set psCaption to "País"
+                Set piWidth to 120
+            End_Object
+
+            // ==========================================================
+            // 3. ACCIÓN AL SELECCIONAR UNA LIGA (Ida en el StackView)
+            // ==========================================================
+            Procedure OnRowClick String sRowId
+                // Al hacer clic, enviamos la orden de navegar hacia el detalle
+                Send NavigateForward of oZoomLiga Self 
+            End_Procedure
+
+        End_Object 
+        
+    End_Object 
+
+    // ==========================================================
+    // 4. EMPAQUETADO DE DATOS (Drill-down Forward)
+    // ==========================================================
+    Procedure OnGetNavigateForwardData tWebNavigateData ByRef NavigateData Handle hoToView
+        Move ntNavigateForward to NavigateData.eNavigateType
+        Move liga.File_Number to NavigateData.iTable
+        Get CurrentRowId of oLiga_DD to NavigateData.sRowID
+    End_Procedure
+
+End_Object

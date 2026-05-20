@@ -1,0 +1,59 @@
+﻿Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebList.pkg
+Use cWebColumn.pkg
+
+// Forzamos al Studio a cargar los diccionarios reales en minúsculas
+Use cjugadorDataDictionary.dd
+Use cposicionDataDictionary.dd
+
+Object oSelectEquipo is a cWebView
+    Set piWidth to 700
+    Set psCaption to "Equipos de la Liga"
+
+    // ==========================================================
+    // RELACIÓN DE DATA DICTIONARIES (Padre -> Hijo) 
+    // ==========================================================
+    Object oLiga_DD is a cligaDataDictionary
+    End_Object
+
+    Object oEquipo_DD is a cequipoDataDictionary
+        // Esto le dice a DataFlex que restrinja (filtre) la tabla equipo
+        // para que solo muestre los registros que pertenecen a la Liga actual 
+        Set Constrain_file to liga.File_Number
+        Set Server to oLiga_DD
+    End_Object
+
+    Set Main_DD to oEquipo_DD
+    Set Server  to oEquipo_DD
+
+    Object oWebMainPanel is a cWebPanel
+        Set piColumnCount to 12
+        
+        Object oEquipoList is a cWebList
+            Set piColumnSpan to 0
+            Set pbFillHeight to True
+
+            // Columna ID del Equipo
+            Object oEquipo_ID is a cWebColumn
+                Entry_Item equipo.ID
+                Set psCaption to "ID"
+                Set piWidth to 60
+            End_Object
+
+            // Columna Nombre del Equipo
+            Object oEquipo_Nombre is a cWebColumn
+                Entry_Item equipo.Nombre
+                Set psCaption to "Nombre del Equipo"
+                Set piWidth to 250
+            End_Object
+
+        End_Object 
+    End_Object 
+
+    // Evento que se ejecuta al entrar a la vista
+    Procedure OnNavigateForward tWebNavigateData NavigateData Handle hoFromView
+        Forward Send OnNavigateForward NavigateData hoFromView
+    End_Procedure
+
+End_Object

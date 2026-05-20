@@ -1,0 +1,103 @@
+﻿Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebForm.pkg
+Use cWebButton.pkg
+
+Use cjugadorDataDictionary.dd
+Use cposicionDataDictionary.dd
+
+// Registramos de forma cruzada la vista de selección para que el compilador la reconozca
+Register_Object oSelectPosicion
+
+Object oZoomJugador is a cWebView
+    Set piWidth to 700
+    Set psCaption to "Detalle del Jugador"
+    Set peWebViewStyle to wvsDrilldown
+    
+    // Almacén temporal estándar moderno de DataFlex
+    { WebProperty=Client }
+    Property String psPosicionSeleccionada ""
+
+    // ==========================================================
+    // ESTRUCTURA DDO (RELACIONADA)
+    // ==========================================================
+    Object oPosicion_DD is a cposicionDataDictionary
+    End_Object
+
+    Object oJugador_DD is a cjugadorDataDictionary
+        // Enlace estructural entre el diccionario hijo y el diccionario padre
+        Set DDO_Server to oPosicion_DD
+    End_Object
+
+    Set Main_DD to oJugador_DD
+    Set Server  to oJugador_DD
+
+    // ==========================================================
+    // DISEÑO DE LA INTERFAZ VISUAL
+    // ==========================================================
+    Object oWebMainPanel is a cWebPanel
+        Set piColumnCount to 12
+
+        Object oJugador_Nombre is a cWebForm
+            Set piColumnSpan to 12
+            Set psLabel to "Nombre Jugador:"
+            Entry_Item jugador.Nombre
+        End_Object
+
+        // Este campo mostrará el nombre de la posición elegida automáticamente
+        Object oJugador_PosicionTxt is a cWebForm
+            Set piColumnSpan to 8
+            Set psLabel to "Posición Actual:"
+            Entry_Item posicion.Nombre
+            Set pbReadOnly to True // Solo lectura para controlar el flujo
+        End_Object
+
+        // Botón para invocar la lista de selección de posiciones
+        Object oSeleccionarPosBtn is a cWebButton
+            Set piColumnSpan to 4
+            Set psCaption to "Buscar..."
+            
+            // Registramos la ruta hacia la pantalla de selección en modo Drilldown
+            WebRegisterPath ntNavigateForward oSelectPosicion
+
+            Procedure OnClick
+                Send NavigateForward of oSelectPosicion Self
+            End_Procedure
+        End_Object
+    End_Object
+
+    // ==========================================================
+    // CAPTURAR EL RETORNO DE LOS DATOS (Al volver de la lista)
+    // ==========================================================
+    Procedure OnNavigateBack Handle hoFromView tWebNavigateData NavigateData
+        RowID riPosicion
+        
+        If (hoFromView = oSelectPosicion) Begin
+            // 1. Convertimos el string que viene codificado de la lista en un RowID real
+            Move (DeserializeRowID(NavigateData.sRowID)) to riPosicion
+            
+            // 2. SOLUCIÓN MAESTRA: Buscamos la posición directamente en su DDO padre.
+            // Al encontrarla aquí, DataFlex Web propaga de forma AUTOMÁTICA la clave ajena
+            // hacia el registro del jugador sin necesidad de conocer el nombre físico del campo.
+            Send FindByRowId of oPosicion_DD posicion.File_Number riPosicion
+            
+            // 3. Si DataFlex localiza el registro de la posición...
+            If (Found) Begin
+                // Forzamos al cuadro de texto de la pantalla web a reflejar el nombre seleccionado
+                WebSet psValue of oJugador_PosicionTxt to (Trim(posicion.Nombre))
+                
+                // Marcamos el registro del jugador como modificado para habilitar el botón de guardar
+                Set Changed_State of oJugador_DD to True
+            End
+        End
+    End_Procedure
+// ==========================================================
+    // RECEPCIÓN DE DATOS (Al entrar desde la lista principal)
+    // ==========================================================
+    Procedure OnNavigateForward tWebNavigateData NavigateData Handle hoFromView
+        If (NavigateData.eNavigateType = ntNavigateForward) Begin
+            // Busca la liga real usando el RowID que le mandó SelectLiga
+            Send FindByRowId of oLiga_DD liga.File_Number NavigateData.sRowID
+        End
+    End_Procedure
+End_Object
