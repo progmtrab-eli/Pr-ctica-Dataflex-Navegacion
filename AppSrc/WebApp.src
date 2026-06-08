@@ -180,14 +180,16 @@ Object oWebApp is a cWebApp
     Use SelectJugador.wo
     Use SelectLiga.wo
     Use SelectPosicion.wo
-    Use ZoomEntrenador.wo
-    Use ZoomEquipo.wo
-    Use ZoomJugador.wo
-    Use ZoomLiga.wo
-    Use ZoomPosicion.wo
-    Use SelectEquipo.wo
+    
+    //Use ZoomEntrenador.wo
+    //Use ZoomEquipo.wo
+    //Use ZoomJugador.wo
+    //Use ZoomLiga.wo
+    //Use ZoomPosicion.wo
+    //Use SelectEquipo.wo
     Set phoDefaultView to oDashboard
 
 End_Object
 
 Send StartWebApp of oWebApp
+End_Object

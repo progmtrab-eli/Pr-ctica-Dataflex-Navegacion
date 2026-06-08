@@ -18,4 +18,19 @@ Class centrenadorDataDictionary is a DataDictionary
 
     End_Procedure
 
+    // ====================================================================
+    // REQUERIMIENTO 2: Relación Hard que permite entrenadores sin equipo
+    // ====================================================================
+    // Interceptamos la validación en el guardado clásico. Si el campo es 0, no exige padre.
+    Function Validate_Save Returns Integer
+        Integer iError
+        
+        If (entrenador.EquipoID = 0) Begin
+            Function_Return 0
+        End
+        
+        Forward Get Validate_Save to iError
+        Function_Return iError
+    End_Function
+
 End_Class

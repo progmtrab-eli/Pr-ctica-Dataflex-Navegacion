@@ -4,6 +4,11 @@ Open jugador
 Open equipo
 Open posicion 
 
+// DECLARACIÓN CLÁSICA GLOBAL: Solución compatible para entornos tradicionales
+Object oNacionalidades_Table is a ValidationTable
+    Set Table_Title to "NACIONALIDADES"
+End_Object
+
 Class cjugadorDataDictionary is a DataDictionary
     
     Procedure Construct_Object
@@ -22,6 +27,26 @@ Class cjugadorDataDictionary is a DataDictionary
         Set Foreign_Field_Option DD_INDEXFIELD DD_AUTOFIND to True
         Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
 
+        // ====================================================================
+        // REQUERIMIENTO 3: Asociar la tabla de validación de sistema
+        // ====================================================================
+        Set Field_Value_Table Field jugador.Nacionalidad to oNacionalidades_Table
+
     End_Procedure
+
+    // ====================================================================
+    // REQUERIMIENTO 1: Relación Soft (Jugadores pueden no tener equipo)
+    // ====================================================================
+    // En entornos clásicos, si el campo viene a 0, evitamos la comprobación relacional
+    Function Validate_Save Returns Integer
+        Integer iError
+        
+        If (jugador.EquipoID = 0) Begin
+            Function_Return 0
+        End
+        
+        Forward Get Validate_Save to iError
+        Function_Return iError
+    End_Function
 
 End_Class

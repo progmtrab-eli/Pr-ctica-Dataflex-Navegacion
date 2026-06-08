@@ -2,6 +2,7 @@
 Use cWebPanel.pkg
 Use cWebForm.pkg
 Use cWebButton.pkg
+Use cWebCombo.pkg
 
 Use cjugadorDataDictionary.dd
 Use cposicionDataDictionary.dd
@@ -44,6 +45,26 @@ Object oZoomJugador is a cWebView
             Entry_Item jugador.Nombre
         End_Object
 
+        // ==========================================================
+        // NUEVA TAREA: DESPLEGABLE DE NACIONALIDADES (cWebCombo)
+        // ==========================================================
+        Object oJugador_NacionalidadCombo is a cWebCombo
+            Set piColumnSpan to 12
+            Set psLabel to "Nacionalidad:"
+            Entry_Item jugador.Nacionalidad
+            
+            // Este evento del framework rellena las opciones al cargar la vista
+            Procedure OnFill
+                Forward Send OnFill
+                // Añadimos 5 nacionalidades con su código y su texto descriptivo
+                Send AddComboItem "ESP" "Española"
+                Send AddComboItem "ARG" "Argentina"
+                Send AddComboItem "FRA" "Francesa"
+                Send AddComboItem "POR" "Portuguesa"
+                Send AddComboItem "BRA" "Brasileña"
+            End_Procedure
+        End_Object
+
         // Este campo mostrará el nombre de la posición elegida automáticamente
         Object oJugador_PosicionTxt is a cWebForm
             Set piColumnSpan to 8
@@ -67,7 +88,7 @@ Object oZoomJugador is a cWebView
     End_Object
 
     // ==========================================================
-    // CAPTURAR EL RETORNO DE LOS DATOS (Al volver de la lista)
+    // CAPTURAR EL RETORNO DE LOS DATOS (Al volver de la lista - Undefined)
     // ==========================================================
     Procedure OnNavigateBack Handle hoFromView tWebNavigateData NavigateData
         RowID riPosicion
@@ -76,9 +97,7 @@ Object oZoomJugador is a cWebView
             // 1. Convertimos el string que viene codificado de la lista en un RowID real
             Move (DeserializeRowID(NavigateData.sRowID)) to riPosicion
             
-            // 2. SOLUCIÓN MAESTRA: Buscamos la posición directamente en su DDO padre.
-            // Al encontrarla aquí, DataFlex Web propaga de forma AUTOMÁTICA la clave ajena
-            // hacia el registro del jugador sin necesidad de conocer el nombre físico del campo.
+            // 2. Buscamos la posición directamente en su DDO padre.
             Send FindByRowId of oPosicion_DD posicion.File_Number riPosicion
             
             // 3. Si DataFlex localiza el registro de la posición...
@@ -91,13 +110,15 @@ Object oZoomJugador is a cWebView
             End
         End
     End_Procedure
-// ==========================================================
-    // RECEPCIÓN DE DATOS (Al entrar desde la lista principal)
+
+    // ==========================================================
+    // RECEPCIÓN DE DATOS (Al entrar desde la lista de jugadores - From Main)
     // ==========================================================
     Procedure OnNavigateForward tWebNavigateData NavigateData Handle hoFromView
         If (NavigateData.eNavigateType = ntNavigateForward) Begin
-            // Busca la liga real usando el RowID que le mandó SelectLiga
-            Send FindByRowId of oLiga_DD liga.File_Number NavigateData.sRowID
+            // Busca el jugador real usando el RowID correcto de su propia tabla
+            Send FindByRowId of oJugador_DD jugador.File_Number NavigateData.sRowID
         End
     End_Procedure
+
 End_Object
